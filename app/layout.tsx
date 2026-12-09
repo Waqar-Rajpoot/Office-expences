@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { IBM_Plex_Sans } from 'next/font/google';
+import { Toaster } from 'sonner';
 import { APP_CONFIG } from '@/lib/config';
-import './globals.css';
+import "./globals.css";
 
 const plexSans = IBM_Plex_Sans({
   subsets: ['latin'],
@@ -17,7 +18,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className={plexSans.className}>{children}</body>
+      <body className={plexSans.className}>
+        {children}
+        <Toaster richColors position="top-right" />
+      </body>
     </html>
   );
 }
