@@ -39,6 +39,7 @@
   }
 
   body {
+    font-family: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
     background-color: #f1f5f9;
     color: var(--foreground);
     -webkit-font-smoothing: antialiased;
