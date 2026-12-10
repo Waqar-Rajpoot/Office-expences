@@ -51,3 +51,26 @@
     }
   }
 }
+
+
+
+@keyframes loader-spin { to { transform: rotate(360deg); } }
+@keyframes loader-drop {
+  0%   { transform: translateY(0);    opacity: 0; }
+  15%  { opacity: 1; }
+  70%  { transform: translateY(42px); opacity: 1; }
+  85%  { transform: translateY(46px); opacity: 0; }
+  100% { transform: translateY(0);    opacity: 0; }
+}
+@keyframes loader-pulse { 0%, 70%, 100% { transform: scale(1); } 80% { transform: scale(1.05); } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+.loader-ring   { transform-box: fill-box; transform-origin: center; stroke-dasharray: 60 270; animation: loader-spin 1.6s linear infinite; }
+.loader-coin   { animation: loader-drop 1.6s ease-in infinite; }
+.loader-wallet { transform-box: fill-box; transform-origin: center; animation: loader-pulse 1.6s ease-in-out infinite; }
+.animate-fade-in { animation: fade-in 0.3s ease both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .loader-ring, .loader-coin, .loader-wallet, .animate-fade-in { animation: none; }
+  .loader-coin { opacity: 1; transform: translateY(30px); }
+}

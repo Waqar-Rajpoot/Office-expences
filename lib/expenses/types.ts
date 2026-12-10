@@ -57,3 +57,19 @@ export interface BalanceSummary {
 
 /** What every server action returns, so the UI can show a message instead of crashing. */
 export type ActionResult<T = void> = { ok: true; data: T } | { ok: false; message: string };
+
+
+/** One row in the expense tracker. */
+export interface ExpenseRecord {
+  id: string;
+  date: string; // ISO date, e.g. "2026-12-09"
+  description: string;
+  kind: "received" | "spent";
+  amount: number;
+}
+
+export interface ExpenseSummary {
+  totalReceived: number;
+  totalSpent: number;
+  balance: number;
+}

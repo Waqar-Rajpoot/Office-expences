@@ -100,7 +100,7 @@ export function UsedAmountForm({ remainingBalance, onAddEntry }: UsedAmountFormP
         </FormField>
       </div>
 
-      <FormField label="Taken by" htmlFor="spent-taken-by" error={errors.takenBy?.message}>
+      <FormField label="Who took the money?" htmlFor="spent-taken-by" error={errors.takenBy?.message}>
         <Input
           type="text"
           autoComplete="off"

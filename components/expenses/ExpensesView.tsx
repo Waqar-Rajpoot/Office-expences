@@ -1,6 +1,6 @@
 'use client';
 
-import { LoaderCircle, Printer, TriangleAlert, Wallet } from 'lucide-react';
+import { TriangleAlert, Printer, Wallet } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -9,9 +9,10 @@ import { calculateBalance } from '@/lib/expenses/balance';
 import { filterByDateRange, isRangeValid, sortNewestFirst } from '@/lib/expenses/filters';
 import type { ActionResult, DateRange } from '@/lib/expenses/types';
 import { AddAmountForm } from './AddAmountForm';
+import { AnimatedLoader } from './AnimatedLoader';
 import { BalanceSummary } from './BalanceSummary';
 import { DateRangeFilter } from './DateRangeFilter';
-import { ExportCsvButton } from './ExportCsvButton';
+import { ExportPdfButton } from './ExportPdfButton';
 import { ReceivedTable } from './ReceivedTable';
 import { SpentTable } from './SpentTable';
 import { UsedAmountForm } from './UsedAmountForm';
@@ -72,7 +73,13 @@ export function ExpensesView() {
 
         {isReady && (
           <div className="flex flex-wrap gap-2 print:hidden">
-            <ExportCsvButton received={visibleReceived} spent={visibleSpent} />
+            <ExportPdfButton
+              title={APP_CONFIG.appTitle}
+              received={visibleReceived}
+              spent={visibleSpent}
+              remainingBalance={balance.remaining}
+              range={activeRange}
+            />
             <Button type="button" variant="outline" onClick={() => window.print()}>
               <Printer />
               Print report
@@ -82,15 +89,9 @@ export function ExpensesView() {
       </header>
 
       {!isReady ? (
-        <div
-          className="flex items-center justify-center gap-2 rounded-xl border bg-background p-10 text-muted-foreground"
-          role="status"
-        >
-          <LoaderCircle className="size-5 animate-spin" aria-hidden="true" />
-          Loading your records…
-        </div>
+        <AnimatedLoader />
       ) : (
-        <>
+        <div className="animate-fade-in grid gap-6">
           {loadErrorMessage && (
             <div
               className="flex items-start gap-3 rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive"
@@ -114,7 +115,7 @@ export function ExpensesView() {
 
           <ReceivedTable entries={visibleReceived} onDelete={deleteReceivedEntry} />
           <SpentTable entries={visibleSpent} onDelete={deleteSpentEntry} />
-        </>
+        </div>
       )}
     </main>
   );
