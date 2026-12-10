@@ -1,13 +1,19 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { ArrowUpRight, LoaderCircle, Plus } from 'lucide-react';
 import { useMemo } from 'react';
 import { useForm } from 'react-hook-form';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
+import { Textarea } from '@/components/ui/textarea';
 import { DEFAULT_EXPENSE_CATEGORY, EXPENSE_CATEGORIES } from '@/lib/expenses/constants';
 import { formatCurrency, todayIsoDate } from '@/lib/expenses/format';
 import type { ActionResult, SpentInput } from '@/lib/expenses/types';
 import { createSpentInputSchema } from '@/lib/expenses/validation';
-import { FormField } from './FormField';
+import { FormField, fieldAriaProps } from './FormField';
 
 interface UsedAmountFormProps {
   /** Money still available; the form rejects entries above it. */
@@ -33,7 +39,6 @@ export function UsedAmountForm({ remainingBalance, onAddEntry }: UsedAmountFormP
     register,
     handleSubmit,
     reset,
-    setError,
     formState: { errors, isSubmitting },
   } = useForm<SpentInput>({
     resolver: zodResolver(schema),
@@ -42,64 +47,101 @@ export function UsedAmountForm({ remainingBalance, onAddEntry }: UsedAmountFormP
 
   const submit = handleSubmit(async (input) => {
     const result = await onAddEntry(input);
-    if (result.ok) reset(createDefaultValues());
-    else setError('root.server', { message: result.message });
+    if (result.ok) {
+      reset(createDefaultValues());
+      toast.success('Used amount recorded', {
+        description: `${formatCurrency(input.amount)} taken by ${input.takenBy}`,
+      });
+    } else {
+      toast.error('Could not save the used amount', { description: result.message });
+    }
   });
 
   return (
-    <form className="panel" onSubmit={submit} noValidate>
-      <h2>Used amount</h2>
-      <p className="panelIntro">Money that was taken or spent.</p>
+    <form onSubmit={submit} noValidate className="grid gap-4 rounded-xl border bg-background p-6 shadow-sm">
+      <div className="flex items-center gap-3">
+        <span
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-rose-100 text-rose-700"
+          aria-hidden="true"
+        >
+          <ArrowUpRight className="size-5" />
+        </span>
+        <div>
+          <h2 className="font-semibold">Used amount</h2>
+          <p className="text-sm text-muted-foreground">Money that was taken or spent.</p>
+        </div>
+      </div>
 
-      <FormField label="Date taken" htmlFor="spent-date" error={errors.date?.message}>
-        <input id="spent-date" type="date" max={todayIsoDate()} {...register('date')} />
-      </FormField>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField label="Date taken" htmlFor="spent-date" error={errors.date?.message}>
+          <Input
+            type="date"
+            max={todayIsoDate()}
+            {...fieldAriaProps('spent-date', errors.date?.message)}
+            {...register('date')}
+          />
+        </FormField>
 
-      <FormField
-        label="Amount taken"
-        htmlFor="spent-amount"
-        error={errors.amount?.message}
-        hint={`Available: ${formatCurrency(Math.max(remainingBalance, 0))}`}
-      >
-        <input
-          id="spent-amount"
-          type="number"
-          inputMode="decimal"
-          step="0.01"
-          min="0"
-          {...register('amount', { valueAsNumber: true })}
+        <FormField
+          label="Amount taken"
+          htmlFor="spent-amount"
+          error={errors.amount?.message}
+          hint={`Available: ${formatCurrency(Math.max(remainingBalance, 0))}`}
+        >
+          <Input
+            type="number"
+            inputMode="decimal"
+            step="0.01"
+            min="0"
+            placeholder="0.00"
+            {...fieldAriaProps('spent-amount', errors.amount?.message)}
+            {...register('amount', { valueAsNumber: true })}
+          />
+        </FormField>
+      </div>
+
+      <FormField label="Taken by" htmlFor="spent-taken-by" error={errors.takenBy?.message}>
+        <Input
+          type="text"
+          autoComplete="off"
+          placeholder="Who took the money"
+          {...fieldAriaProps('spent-taken-by', errors.takenBy?.message)}
+          {...register('takenBy')}
         />
       </FormField>
 
-      <FormField label="Taken by" htmlFor="spent-taken-by" error={errors.takenBy?.message}>
-        <input id="spent-taken-by" type="text" autoComplete="off" {...register('takenBy')} />
-      </FormField>
-
       <FormField label="Reason" htmlFor="spent-reason" error={errors.reason?.message}>
-        <textarea id="spent-reason" rows={3} {...register('reason')} />
+        <Textarea
+          rows={3}
+          placeholder="What was the money used for?"
+          {...fieldAriaProps('spent-reason', errors.reason?.message)}
+          {...register('reason')}
+        />
       </FormField>
 
-      <FormField label="Category" htmlFor="spent-category" error={errors.category?.message}>
-        <select id="spent-category" {...register('category')}>
-          {EXPENSE_CATEGORIES.map((category) => (
-            <option key={category} value={category}>{category}</option>
-          ))}
-        </select>
-      </FormField>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField label="Category" htmlFor="spent-category" error={errors.category?.message}>
+          <NativeSelect {...fieldAriaProps('spent-category', errors.category?.message)} {...register('category')}>
+            {EXPENSE_CATEGORIES.map((category) => (
+              <option key={category} value={category}>{category}</option>
+            ))}
+          </NativeSelect>
+        </FormField>
 
-      <FormField
-        label="Bill or receipt number (optional)"
-        htmlFor="spent-receipt"
-        error={errors.receiptReference?.message}
-      >
-        <input id="spent-receipt" type="text" autoComplete="off" {...register('receiptReference')} />
-      </FormField>
+        <FormField label="Bill number (optional)" htmlFor="spent-receipt" error={errors.receiptReference?.message}>
+          <Input
+            type="text"
+            autoComplete="off"
+            {...fieldAriaProps('spent-receipt', errors.receiptReference?.message)}
+            {...register('receiptReference')}
+          />
+        </FormField>
+      </div>
 
-      {errors.root?.server && <p className="fieldError" role="alert">{errors.root.server.message}</p>}
-
-      <button className="button" type="submit" disabled={isSubmitting}>
+      <Button type="submit" disabled={isSubmitting} className="w-full sm:w-fit">
+        {isSubmitting ? <LoaderCircle className="animate-spin" /> : <Plus />}
         {isSubmitting ? 'Saving…' : 'Add used amount'}
-      </button>
+      </Button>
     </form>
   );
 }

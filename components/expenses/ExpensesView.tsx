@@ -1,10 +1,13 @@
 'use client';
 
+import { LoaderCircle, Printer, TriangleAlert, Wallet } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
 import { APP_CONFIG } from '@/lib/config';
 import { calculateBalance } from '@/lib/expenses/balance';
 import { filterByDateRange, isRangeValid, sortNewestFirst } from '@/lib/expenses/filters';
-import type { DateRange } from '@/lib/expenses/types';
+import type { ActionResult, DateRange } from '@/lib/expenses/types';
 import { AddAmountForm } from './AddAmountForm';
 import { BalanceSummary } from './BalanceSummary';
 import { DateRangeFilter } from './DateRangeFilter';
@@ -16,9 +19,15 @@ import { useLedger } from './useLedger';
 
 const NO_DATE_LIMIT: DateRange = { from: '', to: '' };
 
+/** Shows a toast for the outcome of a delete. */
+function reportDeleteResult(result: ActionResult) {
+  if (result.ok) toast.success('Entry deleted');
+  else toast.error('Could not delete the entry', { description: result.message });
+}
+
 /** Page-level composition: balance, entry forms, date filter, and the two ledgers. */
 export function ExpensesView() {
-  const { ledger, isReady, errorMessage, addReceived, addSpent, removeReceived, removeSpent } = useLedger();
+  const { ledger, isReady, loadErrorMessage, addReceived, addSpent, removeReceived, removeSpent } = useLedger();
   const [range, setRange] = useState<DateRange>(NO_DATE_LIMIT);
 
   // The balance always covers every entry; the date filter only narrows the tables and exports.
@@ -37,41 +46,74 @@ export function ExpensesView() {
     [ledger.spent, activeRange],
   );
 
+  async function deleteReceivedEntry(id: string) {
+    reportDeleteResult(await removeReceived(id));
+  }
+
+  async function deleteSpentEntry(id: string) {
+    reportDeleteResult(await removeSpent(id));
+  }
+
   return (
-    <main className="page">
-      <header className="pageHeader">
-        <h1>{APP_CONFIG.appTitle}</h1>
+    <main className="mx-auto grid max-w-6xl gap-6 px-4 pt-6 pb-16 print:max-w-none print:p-0">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <span
+            className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground print:hidden"
+            aria-hidden="true"
+          >
+            <Wallet className="size-5" />
+          </span>
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">{APP_CONFIG.appTitle}</h1>
+            <p className="text-sm text-muted-foreground">Money received, money used, and what is left.</p>
+          </div>
+        </div>
+
         {isReady && (
-          <div className="toolbar noPrint">
+          <div className="flex flex-wrap gap-2 print:hidden">
             <ExportCsvButton received={visibleReceived} spent={visibleSpent} />
-            <button className="button buttonSecondary" type="button" onClick={() => window.print()}>
+            <Button type="button" variant="outline" onClick={() => window.print()}>
+              <Printer />
               Print report
-            </button>
+            </Button>
           </div>
         )}
       </header>
 
       {!isReady ? (
-        <p className="empty">Loading your records…</p>
+        <div
+          className="flex items-center justify-center gap-2 rounded-xl border bg-background p-10 text-muted-foreground"
+          role="status"
+        >
+          <LoaderCircle className="size-5 animate-spin" aria-hidden="true" />
+          Loading your records…
+        </div>
       ) : (
         <>
-          {errorMessage && (
-            <p className="banner" role="alert">{errorMessage}</p>
+          {loadErrorMessage && (
+            <div
+              className="flex items-start gap-3 rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive"
+              role="alert"
+            >
+              <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <p>{loadErrorMessage} Refresh the page to try again.</p>
+            </div>
           )}
 
           <BalanceSummary summary={balance} />
 
-          <div className="formGrid noPrint">
+          <div className="grid items-start gap-6 lg:grid-cols-2 print:hidden">
             <AddAmountForm onAddEntry={addReceived} />
             <UsedAmountForm remainingBalance={balance.remaining} onAddEntry={addSpent} />
           </div>
 
-          <div className="noPrint">
+          <div className="print:hidden">
             <DateRangeFilter range={range} onChange={setRange} />
           </div>
 
-          <ReceivedTable entries={visibleReceived} onDelete={removeReceived} />
-          <SpentTable entries={visibleSpent} onDelete={removeSpent} />
+          <ReceivedTable entries={visibleReceived} onDelete={deleteReceivedEntry} />
+          <SpentTable entries={visibleSpent} onDelete={deleteSpentEntry} />
         </>
       )}
     </main>
