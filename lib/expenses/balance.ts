@@ -1,22 +1,16 @@
 import { MINOR_UNITS_PER_MAJOR } from './constants';
 import type { BalanceStatus, BalanceSummary } from './types';
 
-/** Converts an amount to whole minor units (paisa) to keep arithmetic exact. */
 export function toMinorUnits(amount: number): number {
   return Math.round(amount * MINOR_UNITS_PER_MAJOR);
 }
 
-/** Adds up the amounts of the given entries without floating-point drift. */
 export function sumAmounts(entries: ReadonlyArray<{ amount: number }>): number {
   const totalMinorUnits = entries.reduce((total, entry) => total + toMinorUnits(entry.amount), 0);
   return totalMinorUnits / MINOR_UNITS_PER_MAJOR;
 }
 
-/**
- * Balance = total received - total spent.
- *
- * @param lowBalanceThreshold Remaining amount at or below which the status becomes "low".
- */
+
 export function calculateBalance(
   received: ReadonlyArray<{ amount: number }>,
   spent: ReadonlyArray<{ amount: number }>,
@@ -37,5 +31,14 @@ export function calculateBalance(
   if (remaining < 0) status = 'overspent';
   else if (remaining <= lowBalanceThreshold) status = 'low';
 
-  return { totalReceived, totalSpent, remaining, percentSpent, status };
+  const amountOwed = remaining < 0 ? -remaining : 0;
+
+  return { totalReceived, totalSpent, remaining, amountOwed, percentSpent, status };
+}
+
+export function calculateOverspend(remainingBalance: number, amount: number): number {
+  if (!Number.isFinite(amount) || amount <= 0) return 0;
+  const availableMinorUnits = Math.max(toMinorUnits(remainingBalance), 0);
+  const excessMinorUnits = toMinorUnits(amount) - availableMinorUnits;
+  return excessMinorUnits > 0 ? excessMinorUnits / MINOR_UNITS_PER_MAJOR : 0;
 }

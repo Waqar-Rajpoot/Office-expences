@@ -55,19 +55,15 @@ export function createReceivedInputSchema(latestAllowedDate: string = todayIsoDa
 /**
  * Schema for the "Used amount" form.
  *
- * @param remainingBalance Current remaining balance; an entry may not exceed it.
+ * There is deliberately no upper limit tied to the balance: when more is handed out than was
+ * received, the extra is paid by the user and shown as owed back to them.
+ *
  * @param latestAllowedDate Last accepted date (YYYY-MM-DD); defaults to today.
  */
-export function createSpentInputSchema(
-  remainingBalance: number,
-  latestAllowedDate: string = todayIsoDate(),
-) {
+export function createSpentInputSchema(latestAllowedDate: string = todayIsoDate()) {
   return z.object({
     date: createDateField(latestAllowedDate),
-    amount: amountField.refine(
-      (amount) => toMinorUnits(amount) <= toMinorUnits(remainingBalance),
-      'This is more than the remaining balance',
-    ),
+    amount: amountField,
     takenBy: personNameField('Enter who took the amount'),
     reason: z
       .string()

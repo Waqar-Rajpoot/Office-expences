@@ -1,4 +1,5 @@
 import { ArrowDownLeft, ArrowUpRight, TriangleAlert, Wallet } from 'lucide-react';
+import { OWED_BY_LABEL } from '@/lib/expenses/constants';
 import { formatCurrency } from '@/lib/expenses/format';
 import type { BalanceStatus, BalanceSummary as BalanceSummaryData } from '@/lib/expenses/types';
 
@@ -8,7 +9,7 @@ interface BalanceSummaryProps {
 
 const STATUS_STYLES: Record<
   BalanceStatus,
-  { amount: string; bar: string; notice: string | null; noticeClass: string }
+  { amount: string; bar: string; notice: ((summary: BalanceSummaryData) => string) | string | null; noticeClass: string }
 > = {
   ok: { amount: 'text-white', bar: 'bg-emerald-400', notice: null, noticeClass: '' },
   low: {
@@ -20,7 +21,8 @@ const STATUS_STYLES: Record<
   overspent: {
     amount: 'text-rose-300',
     bar: 'bg-rose-400',
-    notice: 'More has been spent than received. Check the entries below.',
+    notice: (summary) =>
+      `You paid ${formatCurrency(summary.amountOwed)} more than you received. It will be cleared from the next amount ${OWED_BY_LABEL} gives you.`,
     noticeClass: 'bg-rose-400/15 text-rose-100',
   },
 };
@@ -28,6 +30,8 @@ const STATUS_STYLES: Record<
 /** Shows the remaining balance prominently, with total received and spent beside it. */
 export function BalanceSummary({ summary }: BalanceSummaryProps) {
   const style = STATUS_STYLES[summary.status];
+  const isOverspent = summary.status === 'overspent';
+  const notice = typeof style.notice === 'function' ? style.notice(summary) : style.notice;
 
   return (
     <section
@@ -37,18 +41,18 @@ export function BalanceSummary({ summary }: BalanceSummaryProps) {
       <div className="grid gap-1">
         <p className="flex items-center gap-2 text-sm text-primary-foreground/70 print:text-black">
           <Wallet className="size-4" aria-hidden="true" />
-          Remaining balance
+          {isOverspent ? `${OWED_BY_LABEL} owes you` : 'Remaining balance'}
         </p>
         <p className={`text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl print:text-black ${style.amount}`}>
-          {formatCurrency(summary.remaining)}
+          {formatCurrency(isOverspent ? summary.amountOwed : summary.remaining)}
         </p>
-        {style.notice && (
+        {notice && (
           <p
             role="status"
             className={`mt-2 flex items-start gap-2 rounded-md px-3 py-2 text-sm print:text-black ${style.noticeClass}`}
           >
             <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            {style.notice}
+            {notice}
           </p>
         )}
       </div>

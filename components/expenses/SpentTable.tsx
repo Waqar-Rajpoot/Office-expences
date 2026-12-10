@@ -7,15 +7,18 @@ import { sumAmounts } from '@/lib/expenses/balance';
 import { formatCurrency, formatDisplayDate } from '@/lib/expenses/format';
 import type { SpentEntry } from '@/lib/expenses/types';
 import { DeleteEntryDialog } from './DeleteEntryDialog';
+import { OwedAmount } from './OwedAmount';
 
 interface SpentTableProps {
   entries: readonly SpentEntry[];
   /** Deletes the entry; the table closes its confirmation dialog when this resolves. */
   onDelete: (id: string) => Promise<void>;
+  /** Money the user paid from their own pocket and still has to take back from the boss. */
+  amountOwed: number;
 }
 
 /** Lists money spent, newest first, with a total for the entries shown. */
-export function SpentTable({ entries, onDelete }: SpentTableProps) {
+export function SpentTable({ entries, onDelete, amountOwed }: SpentTableProps) {
   const [entryToDelete, setEntryToDelete] = useState<SpentEntry | null>(null);
 
   return (
@@ -38,9 +41,12 @@ export function SpentTable({ entries, onDelete }: SpentTableProps) {
             </p>
           </div>
         </div>
-        <div className="text-right">
-          <p className="text-xs text-muted-foreground">Total shown</p>
-          <p className="text-lg font-semibold text-rose-700 tabular-nums">{formatCurrency(sumAmounts(entries))}</p>
+        <div className="flex flex-wrap items-start gap-6">
+          <OwedAmount amountOwed={amountOwed} />
+          <div className="text-right">
+            <p className="text-xs text-muted-foreground">Total shown</p>
+            <p className="text-lg font-semibold text-rose-700 tabular-nums">{formatCurrency(sumAmounts(entries))}</p>
+          </div>
         </div>
       </div>
 

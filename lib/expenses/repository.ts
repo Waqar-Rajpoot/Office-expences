@@ -1,8 +1,6 @@
 import 'server-only';
 import { isValidObjectId, type Types } from 'mongoose';
 import { connectToDatabase } from '@/lib/db/mongoose';
-import { APP_CONFIG } from '@/lib/config';
-import { calculateBalance } from './balance';
 import { SERVER_DATE_TOLERANCE_DAYS } from './constants';
 import { EntryValidationError } from './errors';
 import { shiftedTodayIsoDate } from './format';
@@ -62,25 +60,16 @@ export async function createReceivedEntry(input: ReceivedInput): Promise<Receive
 }
 
 /**
- * Validates and saves money spent. The balance is re-checked against the database,
- * so an entry larger than the remaining balance is rejected even if the browser check is bypassed.
- * @throws {EntryValidationError} when the input is invalid or exceeds the remaining balance.
+ * Validates and saves money spent. An entry may exceed the remaining balance: the balance then
+ * goes negative, which means the extra was paid by the user and is owed back to them.
+ * @throws {EntryValidationError} when the input is invalid.
  */
 export async function createSpentEntry(input: SpentInput): Promise<SpentEntry> {
-  await connectToDatabase();
-  const [receivedAmounts, spentAmounts] = await Promise.all([
-    ReceivedEntryModel.find().select('amount').lean<{ amount: number }[]>(),
-    SpentEntryModel.find().select('amount').lean<{ amount: number }[]>(),
-  ]);
-  const { remaining } = calculateBalance(receivedAmounts, spentAmounts, APP_CONFIG.lowBalanceThreshold);
-
-  const parsedInput = createSpentInputSchema(
-    remaining,
-    shiftedTodayIsoDate(SERVER_DATE_TOLERANCE_DAYS),
-  ).safeParse(input);
+  const parsedInput = createSpentInputSchema(shiftedTodayIsoDate(SERVER_DATE_TOLERANCE_DAYS)).safeParse(input);
   if (!parsedInput.success) {
     throw new EntryValidationError(parsedInput.error.issues.map((issue) => issue.message));
   }
+  await connectToDatabase();
   const record = await SpentEntryModel.create(parsedInput.data);
   return toSpentEntry(record.toObject());
 }

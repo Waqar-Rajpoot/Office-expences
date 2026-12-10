@@ -1,6 +1,6 @@
+import { OWED_BY_LABEL } from './constants';
 import type { DateRange } from './types';
 
-/** Minimum fields the PDF needs from a ledger entry. Adjust to match your entry type. */
 export interface PdfEntry {
   date: string;
   amount: number;
@@ -24,6 +24,12 @@ export const PDF_EXPORT_CONFIG = {
 
 function formatAmount(amount: number): string {
   return `${PDF_EXPORT_CONFIG.currencyLabel} ${amount.toLocaleString(PDF_EXPORT_CONFIG.locale)}`;
+}
+
+/** "Remaining balance: PKR 500", or who owes the user when the balance is negative. */
+function describeBalance(remainingBalance: number): string {
+  if (remainingBalance < 0) return `${OWED_BY_LABEL} owes you: ${formatAmount(-remainingBalance)}`;
+  return `Remaining balance: ${formatAmount(remainingBalance)}`;
 }
 
 function sumAmounts(entries: readonly PdfEntry[]): number {
@@ -56,7 +62,7 @@ export async function exportLedgerPdf(input: PdfReportInput): Promise<void> {
   doc.setFontSize(10);
   doc.text(`Generated on ${today}  |  Period: ${describeRange(range)}`, 14, (cursorY += 7));
   doc.setFontSize(12);
-  doc.text(`Remaining balance: ${formatAmount(remainingBalance)}`, 14, (cursorY += 9));
+  doc.text(describeBalance(remainingBalance), 14, (cursorY += 9));
   cursorY += 6;
 
   const sections = [

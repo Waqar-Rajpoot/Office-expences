@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateBalance, sumAmounts } from './balance';
+import { calculateBalance, calculateOverspend, sumAmounts } from './balance';
 import { buildReportCsv } from './csv';
 import { filterByDateRange } from './filters';
 import { createSpentInputSchema } from './validation';
@@ -23,6 +23,38 @@ describe('calculateBalance', () => {
   it('flags overspending', () => {
     expect(calculateBalance([{ amount: 100 }], [{ amount: 150 }], 50).status).toBe('overspent');
   });
+
+  it('reports the amount owed back when more was handed out than received', () => {
+    const summary = calculateBalance([{ amount: 1000 }], [{ amount: 1200 }], 500);
+    expect(summary).toMatchObject({ remaining: -200, amountOwed: 200, status: 'overspent' });
+  });
+
+  it('clears the owed amount when new money is received', () => {
+    const summary = calculateBalance([{ amount: 1000 }, { amount: 500 }], [{ amount: 1200 }], 100);
+    expect(summary).toMatchObject({ remaining: 300, amountOwed: 0, status: 'ok' });
+  });
+
+  it('owes nothing when the balance is not negative', () => {
+    expect(calculateBalance([{ amount: 1000 }], [{ amount: 400 }], 100).amountOwed).toBe(0);
+  });
+});
+
+describe('calculateOverspend', () => {
+  it('is 0 when the amount fits within the balance', () => {
+    expect(calculateOverspend(1000, 1000)).toBe(0);
+  });
+
+  it('returns the part above the balance', () => {
+    expect(calculateOverspend(1000, 1200)).toBe(200);
+  });
+
+  it('treats the whole amount as extra when the balance is already negative', () => {
+    expect(calculateOverspend(-200, 300)).toBe(300);
+  });
+
+  it('ignores an empty or invalid amount', () => {
+    expect(calculateOverspend(1000, Number.NaN)).toBe(0);
+  });
 });
 
 describe('filterByDateRange', () => {
@@ -45,18 +77,22 @@ describe('createSpentInputSchema', () => {
     receiptReference: '',
   };
 
-  it('accepts an amount within the remaining balance', () => {
-    expect(createSpentInputSchema(500).safeParse(validEntry).success).toBe(true);
+  it('accepts a normal amount', () => {
+    expect(createSpentInputSchema().safeParse(validEntry).success).toBe(true);
   });
 
   it('rejects a future date unless the latest allowed date is moved forward', () => {
     const futureEntry = { ...validEntry, date: '2999-01-01' };
-    expect(createSpentInputSchema(500).safeParse(futureEntry).success).toBe(false);
-    expect(createSpentInputSchema(500, '2999-01-01').safeParse(futureEntry).success).toBe(true);
+    expect(createSpentInputSchema().safeParse(futureEntry).success).toBe(false);
+    expect(createSpentInputSchema('2999-01-01').safeParse(futureEntry).success).toBe(true);
   });
 
-  it('rejects an amount above the remaining balance', () => {
-    expect(createSpentInputSchema(499.99).safeParse(validEntry).success).toBe(false);
+  it('accepts any amount, even one above the remaining balance', () => {
+    expect(createSpentInputSchema().safeParse({ ...validEntry, amount: 1200 }).success).toBe(true);
+  });
+
+  it('still rejects a zero amount', () => {
+    expect(createSpentInputSchema().safeParse({ ...validEntry, amount: 0 }).success).toBe(false);
   });
 });
 

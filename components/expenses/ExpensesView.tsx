@@ -1,39 +1,57 @@
-'use client';
+"use client";
 
-import { TriangleAlert, Printer, Wallet } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
-import { APP_CONFIG } from '@/lib/config';
-import { calculateBalance } from '@/lib/expenses/balance';
-import { filterByDateRange, isRangeValid, sortNewestFirst } from '@/lib/expenses/filters';
-import type { ActionResult, DateRange } from '@/lib/expenses/types';
-import { AddAmountForm } from './AddAmountForm';
-import { AnimatedLoader } from './AnimatedLoader';
-import { BalanceSummary } from './BalanceSummary';
-import { DateRangeFilter } from './DateRangeFilter';
-import { ExportPdfButton } from './ExportPdfButton';
-import { ReceivedTable } from './ReceivedTable';
-import { SpentTable } from './SpentTable';
-import { UsedAmountForm } from './UsedAmountForm';
-import { useLedger } from './useLedger';
+import { TriangleAlert, Printer, Wallet } from "lucide-react";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { APP_CONFIG } from "@/lib/config";
+import { calculateBalance } from "@/lib/expenses/balance";
+import {
+  filterByDateRange,
+  isRangeValid,
+  sortNewestFirst,
+} from "@/lib/expenses/filters";
+import type { ActionResult, DateRange } from "@/lib/expenses/types";
+import { AddAmountForm } from "./AddAmountForm";
+import { AnimatedLoader } from "./AnimatedLoader";
+import { BalanceSummary } from "./BalanceSummary";
+import { DateRangeFilter } from "./DateRangeFilter";
+import { ExportPdfButton } from "./ExportPdfButton";
+import { ReceivedTable } from "./ReceivedTable";
+import { SpentTable } from "./SpentTable";
+import { UsedAmountForm } from "./UsedAmountForm";
+import { useLedger } from "./useLedger";
 
-const NO_DATE_LIMIT: DateRange = { from: '', to: '' };
+const NO_DATE_LIMIT: DateRange = { from: "", to: "" };
 
 /** Shows a toast for the outcome of a delete. */
 function reportDeleteResult(result: ActionResult) {
-  if (result.ok) toast.success('Entry deleted');
-  else toast.error('Could not delete the entry', { description: result.message });
+  if (result.ok) toast.success("Entry deleted");
+  else
+    toast.error("Could not delete the entry", { description: result.message });
 }
 
 /** Page-level composition: balance, entry forms, date filter, and the two ledgers. */
 export function ExpensesView() {
-  const { ledger, isReady, loadErrorMessage, addReceived, addSpent, removeReceived, removeSpent } = useLedger();
+  const {
+    ledger,
+    isReady,
+    loadErrorMessage,
+    addReceived,
+    addSpent,
+    removeReceived,
+    removeSpent,
+  } = useLedger();
   const [range, setRange] = useState<DateRange>(NO_DATE_LIMIT);
 
   // The balance always covers every entry; the date filter only narrows the tables and exports.
   const balance = useMemo(
-    () => calculateBalance(ledger.received, ledger.spent, APP_CONFIG.lowBalanceThreshold),
+    () =>
+      calculateBalance(
+        ledger.received,
+        ledger.spent,
+        APP_CONFIG.lowBalanceThreshold,
+      ),
     [ledger],
   );
 
@@ -66,8 +84,12 @@ export function ExpensesView() {
             <Wallet className="size-5" />
           </span>
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">{APP_CONFIG.appTitle}</h1>
-            <p className="text-sm text-muted-foreground">Money received, money used, and what is left.</p>
+            <h1 className="text-2xl font-semibold tracking-tight">
+              {APP_CONFIG.appTitle}
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Money received, money used, and what is left.
+            </p>
           </div>
         </div>
 
@@ -80,7 +102,11 @@ export function ExpensesView() {
               remainingBalance={balance.remaining}
               range={activeRange}
             />
-            <Button type="button" variant="outline" onClick={() => window.print()}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => window.print()}
+            >
               <Printer />
               Print report
             </Button>
@@ -97,7 +123,10 @@ export function ExpensesView() {
               className="flex items-start gap-3 rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive"
               role="alert"
             >
-              <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+              <TriangleAlert
+                className="mt-0.5 size-4 shrink-0"
+                aria-hidden="true"
+              />
               <p>{loadErrorMessage} Refresh the page to try again.</p>
             </div>
           )}
@@ -106,15 +135,26 @@ export function ExpensesView() {
 
           <div className="grid items-start gap-6 lg:grid-cols-2 print:hidden">
             <AddAmountForm onAddEntry={addReceived} />
-            <UsedAmountForm remainingBalance={balance.remaining} onAddEntry={addSpent} />
+            <UsedAmountForm
+              remainingBalance={balance.remaining}
+              onAddEntry={addSpent}
+            />
           </div>
 
           <div className="print:hidden">
             <DateRangeFilter range={range} onChange={setRange} />
           </div>
 
-          <ReceivedTable entries={visibleReceived} onDelete={deleteReceivedEntry} />
-          <SpentTable entries={visibleSpent} onDelete={deleteSpentEntry} />
+          <ReceivedTable
+            entries={visibleReceived}
+            onDelete={deleteReceivedEntry}
+            amountOwed={balance.amountOwed}
+          />
+          <SpentTable
+            entries={visibleSpent}
+            onDelete={deleteSpentEntry}
+            amountOwed={balance.amountOwed}
+          />
         </div>
       )}
     </main>

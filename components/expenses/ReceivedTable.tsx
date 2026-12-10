@@ -7,14 +7,17 @@ import { sumAmounts } from '@/lib/expenses/balance';
 import { formatCurrency, formatDisplayDate } from '@/lib/expenses/format';
 import type { ReceivedEntry } from '@/lib/expenses/types';
 import { DeleteEntryDialog } from './DeleteEntryDialog';
+import { OwedAmount } from './OwedAmount';
 
 interface ReceivedTableProps {
   entries: readonly ReceivedEntry[];
   onDelete: (id: string) => Promise<void>;
+  /** Money the user paid from their own pocket and still has to take back from the boss. */
+  amountOwed: number;
 }
 
 /** Lists money received, newest first, with a total for the entries shown. */
-export function ReceivedTable({ entries, onDelete }: ReceivedTableProps) {
+export function ReceivedTable({ entries, onDelete, amountOwed }: ReceivedTableProps) {
   const [entryToDelete, setEntryToDelete] = useState<ReceivedEntry | null>(null);
 
   return (
@@ -37,9 +40,12 @@ export function ReceivedTable({ entries, onDelete }: ReceivedTableProps) {
             </p>
           </div>
         </div>
-        <div className="text-right">
-          <p className="text-xs text-muted-foreground">Total shown</p>
-          <p className="text-lg font-semibold text-emerald-700 tabular-nums">{formatCurrency(sumAmounts(entries))}</p>
+        <div className="flex flex-wrap items-start gap-6">
+          <OwedAmount amountOwed={amountOwed} />
+          <div className="text-right">
+            <p className="text-xs text-muted-foreground">Total shown</p>
+            <p className="text-lg font-semibold text-emerald-700 tabular-nums">{formatCurrency(sumAmounts(entries))}</p>
+          </div>
         </div>
       </div>
 
